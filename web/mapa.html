@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pulso Urbano · Mapa</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="config.js"></script>
+<style>
+  body { height:100vh; display:flex; flex-direction:column; }
+  .layout { flex:1; display:grid; grid-template-columns: 1fr 380px; min-height:0; }
+  #map { height:100%; }
+  aside { overflow:auto; padding:12px; border-left:1px solid #222; }
+  .item { background:var(--card); border-radius:10px; padding:10px 12px; margin-bottom:8px; border-left:6px solid #30363d; }
+  .item.rojo { border-left-color:var(--rojo); background:var(--card); } .item.amarillo { border-left-color:var(--amarillo); background:var(--card); color:var(--tx); } .item.verde { border-left-color:var(--verde); background:var(--card); }
+  .item b { display:block; } .item p { margin:4px 0 0; font-size:13px; color:var(--mu); }
+  .flash { animation: flash 1.5s ease-out; } @keyframes flash { from { box-shadow:0 0 0 4px var(--ac); } to { box-shadow:none; } }
+  #count { margin-left:auto; color:var(--mu); }
+  @media (max-width: 800px) { .layout { grid-template-columns:1fr; grid-template-rows: 55vh auto; } aside { border-left:0; } }
+</style>
+</head>
+<body>
+<header><h1>Pulso <span>Urbano</span> · prioridad de inspección</h1><span id="count"></span><a href="index.html">Medir →</a></header>
+<div class="layout">
+  <div id="map"></div>
+  <aside><div id="lista"></div><p class="mu">Tamizaje para priorizar inspecciones. No certifica seguridad.</p></aside>
+</div>
+<script>
+const sb = supabase.createClient(window.SUPABASE_URL, window.SUPABASE_ANON_KEY);
+const map = L.map("map").setView([19.395, -99.165], 13);
+L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", { attribution: "© OpenStreetMap © CARTO" }).addTo(map);
+const COLOR = { rojo: "#f85149", amarillo: "#d29922", verde: "#2ea043", pendiente: "#8b949e" };
+const ORDEN = { rojo: 0, amarillo: 1, pendiente: 2, verde: 3 };
+let edificios = {}, analisis = [], capas = L.layerGroup().addTo(map), nuevo = null;
+
+async function cargar() {
+  const [{ data: e }, { data: a }] = await Promise.all([
+    sb.from("edificios").select("*"),
+    sb.from("analisis").select("*").order("created_at", { ascending: false }).limit(300),
+  ]);
+  edificios = Object.fromEntries((e || []).map(x => [x.id, x]));
+  analisis = a || [];
+  render();
+}
+
+function render() {
+  capas.clearLayers();
+  // último análisis por edificio + todos los del público
+  const filas = [], visto = new Set();
+  for (const a of analisis) {
+    if (a.edificio_id) { if (visto.has(a.edificio_id)) continue; visto.add(a.edificio_id); }
+    const ed = edificios[a.edificio_id];
+    const lat = ed ? ed.lat : a.lat, lng = ed ? ed.lng : a.lng;
+    if (lat == null) continue;
+    filas.push({ ...a, nombre: ed ? ed.nombre : "Medición del público", lat, lng, base: ed?.frecuencia_base });
+  }
+  // edificios sin análisis
+  for (const ed of Object.values(edificios)) if (!visto.has(ed.id))
+    filas.push({ id: "e" + ed.id, nombre: ed.nombre, lat: ed.lat, lng: ed.lng, riesgo: "pendiente", base: ed.frecuencia_base, sinAnalisis: true });
+
+  filas.sort((x, y) => (ORDEN[x.riesgo] ?? 2) - (ORDEN[y.riesgo] ?? 2) || (x.cambio_pct ?? 0) - (y.cambio_pct ?? 0));
+
+  const html = [];
+  for (const f of filas) {
+    const r = f.riesgo || "pendiente";
+    const det = f.sinAnalisis ? `Sin medición${f.base ? ` · base ${f.base.toFixed(2)} Hz` : ""}`
+      : `${f.frecuencia.toFixed(2)} Hz${f.cambio_pct != null ? ` · ${f.cambio_pct.toFixed(1)}%` : ""}${f.es_base ? " · línea base" : ""}`;
+    const esEdificio = !!f.edificio_id || f.sinAnalisis;
+    L.circleMarker([f.lat, f.lng], { radius: esEdificio ? 14 : 8, color: "#fff", weight: esEdificio ? 2 : 1, fillColor: COLOR[r], fillOpacity: .9 })
+      .bindPopup(`<b>${f.nombre}</b><br>${det}<br><span class="badge ${r}">${r}</span><br>${f.diagnostico || ""}${f.video_url ? `<br><a href="${f.video_url}" target="_blank">video</a>` : ""}`)
+      .addTo(capas);
+    html.push(`<div class="item ${r} ${f.id === nuevo ? "flash" : ""}"><b>${f.nombre} <span class="badge ${r}">${f.es_base ? "base" : r}</span></b><p>${det}</p>${f.diagnostico ? `<p>${f.diagnostico}</p>` : ""}</div>`);
+  }
+  document.getElementById("lista").innerHTML = html.join("");
+  document.getElementById("count").textContent = `${analisis.length} mediciones`;
+}
+
+cargar();
+sb.channel("pulso")
+  .on("postgres_changes", { event: "*", schema: "public", table: "analisis" }, (p) => {
+    const row = p.new; if (!row?.id) return;
+    const i = analisis.findIndex(a => a.id === row.id);
+    if (i >= 0) analisis[i] = row; else analisis.unshift(row);
+    nuevo = row.id; render();
+  })
+  .on("postgres_changes", { event: "*", schema: "public", table: "edificios" }, (p) => {
+    if (p.new?.id) { edificios[p.new.id] = p.new; render(); }
+  })
+  .subscribe();
+</script>
+</body>
+</html>
