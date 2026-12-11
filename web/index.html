@@ -3,117 +3,114 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Pulso Urbano</title>
+<title>Pulso Urbano · ¿Qué edificio revisar primero?</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
 </head>
 <body>
-<header><h1>Pulso <span>Urbano</span></h1><a href="mapa.html">Ver mapa →</a></header>
-<main>
-  <div class="card">
-    <h2>1. Graba o sube un video (5–10 s)</h2>
-    <p class="mu">Cel quieto (apóyalo). Apunta a algo que vibre: una regla en la mesa, un poste, un edificio.</p>
-    <input id="file" type="file" accept="video/*" capture="environment">
-  </div>
+<nav>
+  <a class="logo" href="index.html"><svg viewBox="0 0 32 32" fill="none"><rect width="32" height="32" rx="8" fill="#1a1013"/><path d="M3 17h6l3-8 5 15 3-9 2 2h7" stroke="url(#g)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><defs><linearGradient id="g" x1="0" y1="0" x2="32" y2="32"><stop stop-color="#ff5a36"/><stop offset="1" stop-color="#ffb347"/></linearGradient></defs></svg>Pulso <b>Urbano</b></a>
+  <span class="sp"></span>
+  <a class="live" href="mapa.html"><i></i>Mapa en vivo</a>
+</nav>
 
-  <div class="card hidden" id="paso2">
-    <h2>2. Toca un punto con contraste (esquina, marca)</h2>
-    <div class="wrap"><video id="video" playsinline muted></video><canvas id="overlay"></canvas></div>
-    <div class="row" style="margin-top:10px">
-      <button class="primary" id="btnAnalizar" disabled>Analizar vibración</button>
-      <span class="mu" id="estado"></span>
-    </div>
+<header class="hero">
+  <span class="eyebrow">Tamizaje sísmico con solo un video · CDMX</span>
+  <h1>¿Qué edificio revisar <em>primero</em> después de un sismo?</h1>
+  <p class="lead">Grabas 10 segundos con el cel. Medimos a qué frecuencia vibra el edificio. Si bajó, perdió rigidez y pasa al frente de la fila de inspección.</p>
+  <div class="analogia">🎸 Como una cuerda de guitarra floja: un edificio dañado <b>“suena” más grave</b>.</div>
+  <div class="cta">
+    <button class="btn pri big" id="ctaDemo">▶ Ver la demo en vivo</button>
+    <a class="btn big" href="#medir">🎥 Medir con mi cel</a>
   </div>
+</header>
 
-  <div class="card hidden" id="paso3">
-    <h2>3. Resultado</h2>
-    <div class="big" id="freq">– Hz</div>
-    <div class="mu" id="meta"></div>
-    <canvas id="chart" width="680" height="160"></canvas>
-    <div class="row" style="margin-top:12px">
-      <select id="edificio"><option value="">Mi objeto (usar mi ubicación)</option></select>
-      <label class="mu"><input type="checkbox" id="esBase"> Es línea base (sano)</label>
+<div class="pasos">
+  <div class="paso"><div class="n">01 · VIDEO</div><h3>Graba 10 s</h3><p>Cel quieto apuntando a una esquina o marca del edificio. Sin sensores ni instalación.</p></div>
+  <div class="paso"><div class="n">02 · FÍSICA</div><h3>Detectamos su pulso</h3><p>Seguimos un punto cuadro por cuadro y una FFT encuentra la frecuencia natural.</p></div>
+  <div class="paso"><div class="n">03 · PRIORIDAD</div><h3>Rojo, amarillo, verde</h3><p>Comparamos contra su línea base, generamos un diagnóstico y lo mandamos al mapa en tiempo real.</p></div>
+</div>
+
+<section class="blk" id="demo">
+  <h2>Pruébalo: un toque y listo</h2>
+  <p class="sub">Elige el estado del edificio y dale analizar. Es el mismo algoritmo que corre con tu video.</p>
+  <div class="demo">
+    <div class="stage">
+      <canvas id="scene" width="540" height="960"></canvas>
+      <span class="tag" id="sceneTag">● Clip de demostración</span>
     </div>
-    <div class="row" style="margin-top:12px">
-      <button class="primary" id="btnGuardar">Enviar al mapa</button>
-      <span class="mu" id="estadoGuardar"></span>
-    </div>
-    <div id="diag" class="hidden" style="margin-top:12px">
-      <span class="badge" id="badge"></span>
-      <p id="diagTexto"></p>
+    <div class="panel">
+      <div>
+        <div class="label">Edificio</div>
+        <div class="edif" style="margin-top:6px"><span class="ico">🏢</span><div><b>Multifamiliar Tlalpan</b><span>Calz. de Tlalpan 1250 · línea base <b id="baseTxt" style="display:inline">2.40 Hz</b></span></div></div>
+      </div>
+      <div>
+        <div class="label">Estado del clip</div>
+        <div class="chips" style="margin-top:6px">
+          <button class="chip on" data-esc="sano">✅ Sano<small>antes del sismo</small></button>
+          <button class="chip" data-esc="leve">⚠️ Daño leve<small>tras el sismo</small></button>
+          <button class="chip" data-esc="severo">🚨 Daño severo<small>tras el sismo</small></button>
+        </div>
+      </div>
+      <button class="btn pri big block" id="btnDemo">⚡ Analizar edificio</button>
+      <div class="chartbox">
+        <div class="row"><span class="label" id="chartTitle">Señal: desplazamiento del punto</span><span class="mu" style="font-size:13px" id="chartInfo">listo</span></div>
+        <canvas class="chart" id="chart"></canvas>
+        <div class="prog"><i id="prog"></i></div>
+      </div>
+      <div id="resDemo"></div>
     </div>
   </div>
-  <p class="mu">Herramienta de tamizaje para priorizar inspecciones. No certifica la seguridad de ningún edificio.</p>
-</main>
+</section>
+
+<section class="blk" id="medir">
+  <h2>Mide algo real con tu cel</h2>
+  <p class="sub">Tu medición aparece en el mapa en vivo en segundos.</p>
+  <div class="medir">
+    <div class="tips"><span>📱 Cel apoyado, sin moverlo</span><span>🎯 Apunta a una esquina con contraste</span><span>⏱️ 5–10 segundos</span><span>🪀 Prueba con una regla vibrando en la mesa</span></div>
+    <label class="upl" id="uplBox"><input id="file" type="file" accept="video/*" capture="environment"><span style="font-size:34px">🎥</span><b>Grabar o subir video</b><span class="mu">Toca aquí</span></label>
+    <div id="paso2" class="hidden">
+      <p class="label" id="estado" style="text-align:center">Toca un punto con contraste en el video</p>
+      <div class="wrap"><video id="video" playsinline muted></video><canvas id="overlay"></canvas></div>
+      <div style="max-width:520px;margin:12px auto 0"><button class="btn pri big block" id="btnAnalizar" disabled>⚡ Analizar vibración</button></div>
+    </div>
+    <div id="paso3" class="hidden">
+      <div class="chartbox"><div class="row"><span class="label" id="chartTitle2">Señal</span><span class="mu" style="font-size:13px" id="chartInfo2"></span></div><canvas class="chart" id="chart2"></canvas></div>
+      <div id="resUser" style="margin-top:12px"></div>
+      <div style="margin-top:12px"><button class="btn pri block" id="btnGuardar">📍 Enviar al mapa</button><p class="mu" id="estadoGuardar" style="text-align:center;font-size:14px"></p></div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <b>Pulso Urbano</b> es una herramienta de <b>tamizaje</b> para priorizar inspecciones después de un sismo. <b>No certifica la seguridad de ningún edificio</b>; la decisión final siempre es de un ingeniero estructural.<br>
+  Hecho en el Supabase × Claude Community Build Day CDMX · Supabase (Postgres, Storage, Realtime, Edge Functions) + Claude.
+</footer>
 
 <script>
 const sb = supabase.createClient(window.SUPABASE_URL, window.SUPABASE_ANON_KEY);
 const $ = (id) => document.getElementById(id);
-const video = $("video"), overlay = $("overlay"), octx = overlay.getContext("2d");
-let file = null, punto = null, resultado = null;
+const DPR = Math.min(window.devicePixelRatio || 1, 2);
 
-// ---------- Edificios ----------
-(async () => {
-  const { data } = await sb.from("edificios").select("id,nombre,frecuencia_base").order("nombre");
-  (data || []).forEach(e => {
-    const o = document.createElement("option");
-    o.value = e.id; o.textContent = e.nombre + (e.frecuencia_base ? ` (base ${e.frecuencia_base.toFixed(2)} Hz)` : " (sin base)");
-    $("edificio").appendChild(o);
-  });
-})();
-
-// ---------- Cargar video ----------
-$("file").onchange = (ev) => {
-  file = ev.target.files[0]; if (!file) return;
-  punto = null; $("btnAnalizar").disabled = true;
-  video.src = URL.createObjectURL(file);
-  video.onloadeddata = () => {
-    overlay.width = video.videoWidth; overlay.height = video.videoHeight;
-    video.currentTime = 0.05;
-    $("paso2").classList.remove("hidden");
-    $("estado").textContent = "Toca un punto del video";
-  };
-};
-
-overlay.onclick = (ev) => {
-  const r = overlay.getBoundingClientRect();
-  punto = { x: (ev.clientX - r.left) / r.width, y: (ev.clientY - r.top) / r.height };
-  octx.clearRect(0, 0, overlay.width, overlay.height);
-  octx.strokeStyle = "#ff5a36"; octx.lineWidth = Math.max(3, overlay.width / 200);
-  const s = overlay.width / 25;
-  octx.strokeRect(punto.x * overlay.width - s, punto.y * overlay.height - s, 2 * s, 2 * s);
-  $("btnAnalizar").disabled = false;
-  $("estado").textContent = "Listo para analizar";
-};
-
-// ---------- Tracking (template matching) ----------
-const W = 360;          // ancho de procesamiento
-const T = 10;           // radio del template (21x21)
-const S = 14;           // radio de búsqueda
-
+// ================= Procesamiento (tracking + FFT) =================
+const W = 360, T = 10, S = 14;
 function gris(ctx, w, h) {
   const d = ctx.getImageData(0, 0, w, h).data, g = new Float32Array(w * h);
   for (let i = 0, j = 0; i < g.length; i++, j += 4) g[i] = 0.299 * d[j] + 0.587 * d[j + 1] + 0.114 * d[j + 2];
   return g;
 }
-
-$("btnAnalizar").onclick = async () => {
-  $("btnAnalizar").disabled = true;
-  $("estado").textContent = "Analizando… (reproduciendo video)";
-  const H = Math.round(W * video.videoHeight / video.videoWidth);
+function crearTracker(H, px, py) {
   const c = document.createElement("canvas"); c.width = W; c.height = H;
   const ctx = c.getContext("2d", { willReadFrequently: true });
-  const px = Math.round(punto.x * W), py = Math.round(punto.y * H);
-  let tpl = null, cx = px, cy = py;
-  const xs = [], ys = [], ts = [];
-
-  const procesar = (t) => {
-    ctx.drawImage(video, 0, 0, W, H);
+  let tpl = null; const xs = [], ys = [], ts = [];
+  function push(el, t) {
+    ctx.drawImage(el, 0, 0, W, H);
     const g = gris(ctx, W, H);
     if (!tpl) {
-      tpl = new Float32Array((2 * T + 1) ** 2);
-      let k = 0;
+      tpl = new Float32Array((2 * T + 1) ** 2); let k = 0;
       for (let dy = -T; dy <= T; dy++) for (let dx = -T; dx <= T; dx++) tpl[k++] = g[(py + dy) * W + (px + dx)] || 0;
       xs.push(0); ys.push(0); ts.push(t); return;
     }
@@ -126,35 +123,14 @@ $("btnAnalizar").onclick = async () => {
       sad[ox + "," + oy] = s;
       if (s < best) { best = s; bx = ox; by = oy; }
     }
-    // subpíxel (parábola)
     const sub = (a, b, c2) => { const den = a - 2 * b + c2; return den > 0 ? 0.5 * (a - c2) / den : 0; };
     const L = sad[(bx - 1) + "," + by], R = sad[(bx + 1) + "," + by], U = sad[bx + "," + (by - 1)], D = sad[bx + "," + (by + 1)];
-    const sx = (L !== undefined && R !== undefined) ? sub(L, best, R) : 0;
-    const sy = (U !== undefined && D !== undefined) ? sub(U, best, D) : 0;
-    xs.push(bx + sx); ys.push(by + sy); ts.push(t);
-  };
-
-  video.currentTime = 0;
-  await new Promise(r => video.onseeked = r);
-  await new Promise((resolve) => {
-    video.onended = resolve;
-    if ("requestVideoFrameCallback" in HTMLVideoElement.prototype) {
-      const cb = (now, meta) => { procesar(meta.mediaTime); if (!video.ended) video.requestVideoFrameCallback(cb); };
-      video.requestVideoFrameCallback(cb);
-    } else {
-      const loop = () => { if (video.ended) return; procesar(video.currentTime); requestAnimationFrame(loop); };
-      requestAnimationFrame(loop);
-    }
-    video.play();
-  });
-
-  resultado = analizarSenal(xs, ys, ts);
-  mostrar(resultado);
-  $("btnAnalizar").disabled = false;
-  $("estado").textContent = `${ts.length} cuadros procesados`;
-};
-
-// ---------- FFT ----------
+    xs.push(bx + (L !== undefined && R !== undefined ? sub(L, best, R) : 0));
+    ys.push(by + (U !== undefined && D !== undefined ? sub(U, best, D) : 0));
+    ts.push(t);
+  }
+  return { push, xs, ys, ts };
+}
 function fft(re, im) {
   const n = re.length;
   for (let i = 1, j = 0; i < n; i++) {
@@ -174,11 +150,9 @@ function fft(re, im) {
     }
   }
 }
-
 function espectro(sig, fs) {
   const n = sig.length, N = Math.max(4096, 1 << Math.ceil(Math.log2(n)));
   const mean = sig.reduce((a, b) => a + b, 0) / n;
-  // quitar tendencia lineal
   let sx = 0, sxy = 0; for (let i = 0; i < n; i++) { sx += (i - n / 2) ** 2; sxy += (i - n / 2) * (sig[i] - mean); }
   const m = sxy / sx;
   const re = new Float64Array(N), im = new Float64Array(N);
@@ -188,15 +162,11 @@ function espectro(sig, fs) {
   for (let k = 0; k < N / 2; k++) mag[k] = Math.hypot(re[k], im[k]);
   return { mag, df: fs / N };
 }
-
 function analizarSenal(xs, ys, ts) {
-  const n = ts.length;
-  const dur = ts[n - 1] - ts[0];
-  const fs = (n - 1) / dur;
-  // re-muestreo uniforme (interpolación lineal)
-  const M = n, rx = new Float64Array(M), ry = new Float64Array(M);
+  const n = ts.length, dur = ts[n - 1] - ts[0], fs = (n - 1) / dur;
+  const rx = new Float64Array(n), ry = new Float64Array(n);
   let j = 0;
-  for (let i = 0; i < M; i++) {
+  for (let i = 0; i < n; i++) {
     const t = ts[0] + i / fs;
     while (j < n - 2 && ts[j + 1] < t) j++;
     const a = (t - ts[j]) / ((ts[j + 1] - ts[j]) || 1);
@@ -208,33 +178,261 @@ function analizarSenal(xs, ys, ts) {
   let kb = kmin; for (let k = kmin; k <= kmax; k++) if (mag[k] > mag[kb]) kb = k;
   const a = mag[kb - 1] || 0, b = mag[kb], c = mag[kb + 1] || 0;
   const delta = (a - 2 * b + c) !== 0 ? 0.5 * (a - c) / (a - 2 * b + c) : 0;
-  const f = (kb + delta) * df;
   const sd = (arr) => { const mu = arr.reduce((p, q) => p + q, 0) / arr.length; return Math.sqrt(arr.reduce((p, q) => p + (q - mu) ** 2, 0) / arr.length); };
-  return { frecuencia: f, fps: fs, duracion: dur, amplitud: Math.hypot(sd(rx), sd(ry)), mag, df, kmin, kmax, kb, cuadros: n };
+  return { frecuencia: (kb + delta) * df, fps: fs, duracion: dur, amplitud: Math.hypot(sd(rx), sd(ry)), mag, df, kmin, kmax, kb, cuadros: n };
 }
 
-function mostrar(r) {
-  $("paso3").classList.remove("hidden");
-  $("freq").textContent = r.frecuencia.toFixed(2) + " Hz";
-  let aviso = "";
-  if (r.frecuencia > r.fps * 0.45) aviso = " ⚠️ Cerca de fps/2: posible aliasing, usa cámara lenta.";
-  if (r.amplitud < 0.15) aviso += " ⚠️ Movimiento muy pequeño: acerca la cámara o elige otro punto.";
-  $("meta").textContent = `${r.fps.toFixed(0)} fps · ${r.duracion.toFixed(1)} s · amplitud ${r.amplitud.toFixed(2)} px${aviso}`;
-  const cv = $("chart"), cx = cv.getContext("2d");
-  cx.clearRect(0, 0, cv.width, cv.height);
-  const max = Math.max(...r.mag.slice(r.kmin, r.kmax + 1));
-  cx.strokeStyle = "#ff5a36"; cx.lineWidth = 2; cx.beginPath();
-  for (let k = r.kmin; k <= r.kmax; k++) {
-    const x = (k - r.kmin) / (r.kmax - r.kmin) * cv.width, y = cv.height - 10 - (r.mag[k] / max) * (cv.height - 30);
-    k === r.kmin ? cx.moveTo(x, y) : cx.lineTo(x, y);
-  }
+// ================= Gráficas =================
+function prepCanvas(cv) {
+  const w = cv.clientWidth, h = cv.clientHeight;
+  if (cv.width !== w * DPR) { cv.width = w * DPR; cv.height = h * DPR; }
+  const cx = cv.getContext("2d"); cx.setTransform(DPR, 0, 0, DPR, 0, 0); cx.clearRect(0, 0, w, h);
+  return { cx, w, h };
+}
+function dibujarSenal(cv, xs, total) {
+  const { cx, w, h } = prepCanvas(cv);
+  cx.strokeStyle = "#1d2531"; cx.lineWidth = 1; cx.beginPath(); cx.moveTo(0, h / 2); cx.lineTo(w, h / 2); cx.stroke();
+  if (xs.length < 2) return;
+  const n = total || xs.length, max = Math.max(1, ...xs.map(Math.abs));
+  const grad = cx.createLinearGradient(0, 0, w, 0); grad.addColorStop(0, "#ff5a36"); grad.addColorStop(1, "#ffb347");
+  cx.strokeStyle = grad; cx.lineWidth = 2.2; cx.lineJoin = "round"; cx.beginPath();
+  xs.forEach((v, i) => { const x = i / (n - 1) * w, y = h / 2 - v / max * (h / 2 - 10); i ? cx.lineTo(x, y) : cx.moveTo(x, y); });
   cx.stroke();
-  cx.fillStyle = "#8b949e"; cx.font = "12px system-ui";
-  cx.fillText((r.kmin * r.df).toFixed(1) + " Hz", 4, cv.height - 2);
-  cx.fillText((r.kmax * r.df).toFixed(1) + " Hz", cv.width - 50, cv.height - 2);
+}
+function dibujarEspectro(cv, r, base) {
+  const { cx, w, h } = prepCanvas(cv);
+  const fmax = Math.min(r.fps / 2, 8), k0 = r.kmin, k1 = Math.min(r.kmax, Math.floor(fmax / r.df));
+  const fx = (f) => (f - k0 * r.df) / ((k1 - k0) * r.df) * w;
+  let max = 0; for (let k = k0; k <= k1; k++) max = Math.max(max, r.mag[k]);
+  const yv = (v) => h - 20 - v / max * (h - 44);
+  // relleno
+  const grad = cx.createLinearGradient(0, 0, 0, h); grad.addColorStop(0, "rgba(255,90,54,.45)"); grad.addColorStop(1, "rgba(255,90,54,0)");
+  cx.beginPath(); cx.moveTo(fx(k0 * r.df), h - 20);
+  for (let k = k0; k <= k1; k++) cx.lineTo(fx(k * r.df), yv(r.mag[k]));
+  cx.lineTo(fx(k1 * r.df), h - 20); cx.closePath(); cx.fillStyle = grad; cx.fill();
+  cx.beginPath(); for (let k = k0; k <= k1; k++) { const x = fx(k * r.df), y = yv(r.mag[k]); k === k0 ? cx.moveTo(x, y) : cx.lineTo(x, y); }
+  cx.strokeStyle = "#ff7a4a"; cx.lineWidth = 2; cx.stroke();
+  cx.font = "600 12px Inter, system-ui"; cx.fillStyle = "#8a94a3";
+  for (let f = Math.ceil(k0 * r.df); f <= fmax; f++) cx.fillText(f + " Hz", fx(f) - 10, h - 4);
+  if (base) {
+    const x = fx(base); cx.setLineDash([5, 5]); cx.strokeStyle = "#22c55e"; cx.lineWidth = 1.5;
+    cx.beginPath(); cx.moveTo(x, 14); cx.lineTo(x, h - 20); cx.stroke(); cx.setLineDash([]);
+    cx.fillStyle = "#22c55e"; cx.fillText("base " + base.toFixed(2), x + 5, 14);
+  }
+  const xp = fx(r.frecuencia), yp = yv(r.mag[r.kb]);
+  cx.fillStyle = "#fff"; cx.beginPath(); cx.arc(xp, yp, 5, 0, 7); cx.fill();
+  cx.font = "700 14px 'Space Grotesk', Inter"; const txt = r.frecuencia.toFixed(2) + " Hz";
+  cx.fillText(txt, Math.min(xp + 8, w - cx.measureText(txt).width - 2), Math.max(yp + 4, 30));
 }
 
-// ---------- Guardar + diagnóstico ----------
+// ================= Resultado =================
+const VERED = {
+  rojo: "🚨 PRIORIDAD ALTA · Revisar primero",
+  amarillo: "⚠️ PRIORIDAD MEDIA · Inspección en 24–72 h",
+  verde: "✅ PRIORIDAD BAJA · Sin pérdida de rigidez",
+};
+function riesgoDe(c) { if (c == null) return "verde"; const caida = -c; return caida > 15 ? "rojo" : caida >= 5 ? "amarillo" : "verde"; }
+function pintarResultado(el, r, base) {
+  const cambio = base ? (r.frecuencia - base) / base * 100 : null, riesgo = riesgoDe(cambio);
+  el.innerHTML = `<div class="res ${riesgo}">
+    <div class="nums">
+      <div><div class="k">Frecuencia medida</div><div class="hz">${r.frecuencia.toFixed(2)} <small>Hz</small></div></div>
+      <div><div class="k">Línea base</div><div class="v2">${base ? base.toFixed(2) + " Hz" : "—"}</div></div>
+      <div><div class="k">Cambio</div><div class="v2 ${cambio != null && cambio < -5 ? "cambio-neg" : "cambio-ok"}">${cambio == null ? "nueva" : (cambio > 0 ? "+" : "") + cambio.toFixed(1) + "%"}</div></div>
+    </div>
+    <div class="verdict">${base ? VERED[riesgo] : "📍 Medición registrada como referencia"}</div>
+    <p class="diag" data-diag>Generando diagnóstico…</p>
+    <div class="fuente" data-fuente>⏳ enviando a Supabase</div>
+    <div class="acciones"><a class="btn pri" href="mapa.html">🗺️ Ver en el mapa en vivo</a></div>
+  </div>`;
+  return { cambio, riesgo };
+}
+async function diagnosticar(el, fila) {
+  const pDiag = el.querySelector("[data-diag]"), pF = el.querySelector("[data-fuente]");
+  try {
+    const { data, error } = await sb.from("analisis").insert(fila).select().single();
+    if (error) throw error;
+    pF.textContent = "⏳ diagnosticando…";
+    const { data: d, error: fe } = await sb.functions.invoke("diagnostico", { body: { analisis_id: data.id } });
+    if (fe) throw fe;
+    pDiag.textContent = d.diagnostico;
+    pF.innerHTML = (d.fuente === "claude" ? "✨ Diagnóstico generado por Claude" : "⚙️ Diagnóstico automático por reglas de ingeniería") + " · ya está en el mapa";
+  } catch (e) {
+    console.error(e); pDiag.textContent = "No se pudo guardar: " + (e.message || e); pF.textContent = "";
+  }
+}
+
+// ================= Demo: edificio simulado =================
+const ESC = { sano: 2.40, leve: 2.21, severo: 1.86 };
+let esc = "sano", tlalpan = null, base = 2.40, ocupado = false;
+const SW = 540, SH = 960, TOP = 90, BOT = 860, BX = 150, BW = 240, AMP = 11;
+const MARK = { x: BX + 209, y: TOP + 93 };   // centro de la marca naranja (coordenadas de escena)
+const scene = $("scene"), scx = scene.getContext("2d");
+const src = document.createElement("canvas"); src.width = SW; src.height = SH;
+const sctx = src.getContext("2d");
+
+function rnd(seed) { return () => (seed = (seed * 16807) % 2147483647) / 2147483647; }
+const fondo = (() => {
+  const c = document.createElement("canvas"); c.width = SW; c.height = SH; const x = c.getContext("2d");
+  const g = x.createLinearGradient(0, 0, 0, BOT); g.addColorStop(0, "#0f1a33"); g.addColorStop(.55, "#3b2a4d"); g.addColorStop(1, "#e0794f");
+  x.fillStyle = g; x.fillRect(0, 0, SW, SH);
+  x.fillStyle = "rgba(255,200,140,.9)"; x.beginPath(); x.arc(430, 700, 46, 0, 7); x.fill();
+  const r = rnd(7);
+  for (let i = 0; i < 2; i++) { // dos capas de skyline
+    x.fillStyle = i ? "#1c1626" : "#2b2035";
+    for (let px = -10; px < SW; ) { const w = 30 + r() * 50, h = (i ? 120 : 200) + r() * (i ? 160 : 220); x.fillRect(px, BOT - h, w, h); px += w + 4; }
+  }
+  x.fillStyle = "#14161c"; x.fillRect(0, BOT, SW, SH - BOT);
+  x.fillStyle = "#2a2d36"; for (let i = 0; i < SW; i += 60) x.fillRect(i, BOT + 50, 34, 5);
+  return c;
+})();
+const fachada = (() => {
+  const c = document.createElement("canvas"); c.width = BW; c.height = BOT - TOP; const x = c.getContext("2d");
+  x.fillStyle = "#555"; x.fillRect(BW / 2 - 2, 0, 4, 60); x.fillRect(BW / 2 - 14, 20, 28, 3); // antena
+  const g = x.createLinearGradient(0, 0, BW, 0); g.addColorStop(0, "#9aa3ad"); g.addColorStop(1, "#6d7680");
+  x.fillStyle = g; x.fillRect(0, 60, BW, c.height - 60);
+  x.fillStyle = "#4a525c"; x.fillRect(0, 60, BW, 8);
+  const r = rnd(42);
+  for (let y = 120; y < c.height - 40; y += 46) { // ventanas por piso
+    x.fillStyle = "rgba(0,0,0,.18)"; x.fillRect(0, y + 34, BW, 3);
+    for (let i = 0; i < 5; i++) { x.fillStyle = r() < .35 ? "#ffd27a" : "#2a3644"; x.fillRect(16 + i * 44, y, 30, 26); }
+  }
+  x.fillStyle = "#2a3644"; x.fillRect(BW / 2 - 22, c.height - 46, 44, 46);
+  // marca de seguimiento (alto contraste)
+  x.fillStyle = "#fff"; x.fillRect(193, 77, 32, 32);
+  x.fillStyle = "#ff5a36"; x.fillRect(197, 81, 24, 24);
+  x.fillStyle = "#111"; x.fillRect(197, 92, 24, 3); x.fillRect(208, 81, 3, 24);
+  return c;
+})();
+function dibujarEscena(t, f) {
+  sctx.drawImage(fondo, 0, 0);
+  const s1 = Math.sin(2 * Math.PI * f * t) * (1 + 0.12 * Math.sin(2 * Math.PI * 0.21 * t));
+  const s2 = 0.12 * Math.sin(2 * Math.PI * f * 2.9 * t + 1);
+  const jx = (Math.random() - .5) * .3, jy = (Math.random() - .5) * .3, Hb = BOT - TOP;
+  for (let y = 0; y < Hb; y += 4) {
+    const hf = (Hb - y) / Hb, dx = AMP * (s1 * Math.pow(hf, 1.4) + s2 * Math.sin(Math.PI * hf));
+    sctx.drawImage(fachada, 0, y, BW, 4, BX + dx + jx, TOP + y + jy, BW, 4);
+  }
+}
+function pintarEscena(trail) {
+  scx.drawImage(src, 0, 0);
+  const box = (x, y) => { scx.strokeStyle = "#ffb347"; scx.lineWidth = 3; scx.strokeRect(x - 26, y - 26, 52, 52); };
+  if (trail && trail.length) {
+    const k = SW / W;
+    scx.strokeStyle = "rgba(255,179,71,.85)"; scx.lineWidth = 2; scx.beginPath();
+    trail.forEach((p, i) => { const x = MARK.x + p[0] * k, y = MARK.y + p[1] * k + (trail.length - i) * 2.2; i ? scx.lineTo(x, y) : scx.moveTo(x, y); });
+    scx.stroke();
+    const p = trail[trail.length - 1]; box(MARK.x + p[0] * k, MARK.y + p[1] * k);
+  } else box(MARK.x, MARK.y);
+}
+// animación en reposo
+let idleT0 = performance.now();
+(function idle() {
+  if (!ocupado) { dibujarEscena((performance.now() - idleT0) / 1000, ESC[esc]); pintarEscena(); }
+  requestAnimationFrame(idle);
+})();
+dibujarSenal($("chart"), []);
+
+document.querySelectorAll(".chip").forEach(b => b.onclick = () => {
+  if (ocupado) return;
+  document.querySelectorAll(".chip").forEach(x => x.classList.remove("on")); b.classList.add("on"); esc = b.dataset.esc;
+});
+
+(async () => {
+  const { data } = await sb.from("edificios").select("id,frecuencia_base").eq("nombre", "Multifamiliar Tlalpan").maybeSingle();
+  if (data) { tlalpan = data.id; if (data.frecuencia_base) base = data.frecuencia_base; $("baseTxt").textContent = base.toFixed(2) + " Hz"; }
+})();
+
+async function correrDemo() {
+  if (ocupado) return; ocupado = true;
+  const btn = $("btnDemo"); btn.disabled = true; btn.textContent = "Analizando vibración…";
+  $("resDemo").innerHTML = ""; $("chartTitle").textContent = "Señal: desplazamiento del punto"; $("sceneTag").textContent = "● REC · siguiendo la marca";
+  const fps = 30, dur = 6, N = fps * dur, f = ESC[esc] * (1 + (Math.random() - .5) * .008);
+  const H = Math.round(W * SH / SW), tr = crearTracker(H, Math.round(MARK.x * W / SW), Math.round(MARK.y * H / SH));
+  const t0 = performance.now(); let i = 0;
+  await new Promise(res => {
+    (function step() {
+      const el = (performance.now() - t0) / 1000;
+      while (i < N && i / fps <= el) { dibujarEscena(i / fps, f); tr.push(src, i / fps); i++; }
+      const trail = tr.xs.slice(-24).map((x, j, a) => [x, tr.ys[tr.ys.length - a.length + j]]);
+      pintarEscena(trail);
+      dibujarSenal($("chart"), tr.xs, N);
+      $("prog").style.width = (i / N * 100) + "%"; $("chartInfo").textContent = `${i}/${N} cuadros`;
+      i < N ? requestAnimationFrame(step) : res();
+    })();
+  });
+  const r = analizarSenal(tr.xs, tr.ys, tr.ts);
+  $("chartTitle").textContent = "Espectro (FFT): frecuencia natural"; $("chartInfo").textContent = `${r.fps.toFixed(0)} fps · ${r.duracion.toFixed(1)} s`;
+  dibujarEspectro($("chart"), r, base);
+  const box = $("resDemo"); pintarResultado(box, r, base);
+  box.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  $("sceneTag").textContent = "● Clip de demostración";
+  diagnosticar(box, { edificio_id: tlalpan, frecuencia: r.frecuencia, amplitud: r.amplitud, fps: r.fps, duracion: r.duracion, es_base: false, autor: "demo" });
+  btn.disabled = false; btn.textContent = "⚡ Analizar de nuevo"; ocupado = false; idleT0 = performance.now();
+}
+$("btnDemo").onclick = correrDemo;
+$("ctaDemo").onclick = () => { $("demo").scrollIntoView({ behavior: "smooth" }); setTimeout(correrDemo, 500); };
+
+// ================= Medición del usuario =================
+const video = $("video"), overlay = $("overlay"), octx = overlay.getContext("2d");
+let file = null, punto = null, resultado = null;
+$("file").onchange = (ev) => {
+  file = ev.target.files[0]; if (!file) return;
+  punto = null; resultado = null; $("btnAnalizar").disabled = true; $("paso3").classList.add("hidden");
+  video.src = URL.createObjectURL(file);
+  video.onloadeddata = () => {
+    overlay.width = video.videoWidth; overlay.height = video.videoHeight;
+    octx.clearRect(0, 0, overlay.width, overlay.height);
+    video.currentTime = 0.05;
+    $("paso2").classList.remove("hidden"); $("estado").textContent = "👆 Toca un punto con contraste en el video";
+    $("paso2").scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+};
+function marcar(x, y) {
+  octx.clearRect(0, 0, overlay.width, overlay.height);
+  octx.strokeStyle = "#ffb347"; octx.lineWidth = Math.max(3, overlay.width / 200);
+  const s = overlay.width / 25; octx.strokeRect(x - s, y - s, 2 * s, 2 * s);
+}
+overlay.onclick = (ev) => {
+  const r = overlay.getBoundingClientRect();
+  punto = { x: (ev.clientX - r.left) / r.width, y: (ev.clientY - r.top) / r.height };
+  marcar(punto.x * overlay.width, punto.y * overlay.height);
+  $("btnAnalizar").disabled = false; $("estado").textContent = "Listo, dale analizar";
+};
+$("btnAnalizar").onclick = async () => {
+  $("btnAnalizar").disabled = true; $("estado").textContent = "Analizando… (reproduciendo video)";
+  $("paso3").classList.remove("hidden"); $("resUser").innerHTML = ""; $("chartTitle2").textContent = "Señal: desplazamiento del punto";
+  const H = Math.round(W * video.videoHeight / video.videoWidth);
+  const px = Math.round(punto.x * W), py = Math.round(punto.y * H), tr = crearTracker(H, px, py);
+  const k = overlay.width / W;
+  const proc = (t) => {
+    tr.push(video, t);
+    const n = tr.xs.length - 1; marcar((px + tr.xs[n]) * k, (py + tr.ys[n]) * k);
+    dibujarSenal($("chart2"), tr.xs, Math.round((video.duration || 6) * 30));
+  };
+  video.currentTime = 0;
+  await new Promise(r => video.onseeked = r);
+  await new Promise((resolve) => {
+    video.onended = resolve;
+    if ("requestVideoFrameCallback" in HTMLVideoElement.prototype) {
+      const cb = (now, meta) => { proc(meta.mediaTime); if (!video.ended) video.requestVideoFrameCallback(cb); };
+      video.requestVideoFrameCallback(cb);
+    } else {
+      const loop = () => { if (video.ended) return; proc(video.currentTime); requestAnimationFrame(loop); };
+      requestAnimationFrame(loop);
+    }
+    video.play();
+  });
+  resultado = analizarSenal(tr.xs, tr.ys, tr.ts);
+  let aviso = "";
+  if (resultado.frecuencia > resultado.fps * 0.45) aviso = " · ⚠️ cerca de fps/2 (posible aliasing)";
+  if (resultado.amplitud < 0.15) aviso += " · ⚠️ movimiento muy pequeño";
+  $("chartTitle2").textContent = "Espectro (FFT)"; $("chartInfo2").textContent = `${resultado.fps.toFixed(0)} fps · ${resultado.duracion.toFixed(1)} s${aviso}`;
+  dibujarEspectro($("chart2"), resultado, null);
+  $("resUser").innerHTML = `<div class="res"><div class="k">Frecuencia natural medida</div><div class="hz">${resultado.frecuencia.toFixed(2)} <small>Hz</small></div><p class="mu" style="margin:8px 0 0">Mándala al mapa para registrarla y obtener el diagnóstico.</p></div>`;
+  $("btnAnalizar").disabled = false; $("estado").textContent = `${tr.ts.length} cuadros procesados`;
+  $("paso3").scrollIntoView({ behavior: "smooth", block: "start" });
+};
 function ubicacion() {
   return new Promise((res) => {
     const fallback = () => res({ lat: 19.3640 + (Math.random() - 0.5) * 0.01, lng: -99.1840 + (Math.random() - 0.5) * 0.01 });
@@ -242,43 +440,22 @@ function ubicacion() {
     navigator.geolocation.getCurrentPosition(p => res({ lat: p.coords.latitude, lng: p.coords.longitude }), fallback, { timeout: 5000 });
   });
 }
-
 $("btnGuardar").onclick = async () => {
   if (!resultado) return;
-  $("btnGuardar").disabled = true;
-  const st = $("estadoGuardar");
-  try {
-    const edificio_id = $("edificio").value || null;
-    let lat = null, lng = null;
-    if (!edificio_id) { st.textContent = "Obteniendo ubicación…"; ({ lat, lng } = await ubicacion()); }
-
-    let video_url = null;
-    if (file && file.size < 25e6) {
-      st.textContent = "Subiendo video…";
-      const path = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}.${(file.name.split(".").pop() || "mp4")}`;
-      const up = await sb.storage.from("videos").upload(path, file, { contentType: file.type || "video/mp4" });
-      if (!up.error) video_url = sb.storage.from("videos").getPublicUrl(path).data.publicUrl;
-    }
-
-    st.textContent = "Guardando…";
-    const { data, error } = await sb.from("analisis").insert({
-      edificio_id, lat, lng, video_url,
-      frecuencia: resultado.frecuencia, amplitud: resultado.amplitud, fps: resultado.fps, duracion: resultado.duracion,
-      es_base: $("esBase").checked,
-    }).select().single();
-    if (error) throw error;
-
-    st.textContent = "Claude está diagnosticando…";
-    const { data: d, error: fe } = await sb.functions.invoke("diagnostico", { body: { analisis_id: data.id } });
-    if (fe) throw fe;
-    $("diag").classList.remove("hidden");
-    $("badge").className = "badge " + d.riesgo; $("badge").textContent = d.es_base ? "línea base" : d.riesgo;
-    $("diagTexto").textContent = d.diagnostico;
-    st.textContent = "✅ En el mapa";
-  } catch (e) {
-    console.error(e); st.textContent = "Error: " + (e.message || e);
+  const btn = $("btnGuardar"), st = $("estadoGuardar"); btn.disabled = true;
+  st.textContent = "Obteniendo ubicación…";
+  const { lat, lng } = await ubicacion();
+  let video_url = null;
+  if (file && file.size < 25e6) {
+    st.textContent = "Subiendo video…";
+    const path = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}.${(file.name.split(".").pop() || "mp4")}`;
+    const up = await sb.storage.from("videos").upload(path, file, { contentType: file.type || "video/mp4" });
+    if (!up.error) video_url = sb.storage.from("videos").getPublicUrl(path).data.publicUrl;
   }
-  $("btnGuardar").disabled = false;
+  st.textContent = "";
+  const box = $("resUser"); pintarResultado(box, resultado, null);
+  await diagnosticar(box, { lat, lng, video_url, frecuencia: resultado.frecuencia, amplitud: resultado.amplitud, fps: resultado.fps, duracion: resultado.duracion, es_base: false });
+  btn.disabled = false;
 };
 </script>
 </body>

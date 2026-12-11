@@ -62,3 +62,7 @@ insert into edificios (nombre, direccion, lat, lng, frecuencia_base) values
   ('Edificio Medellín 176', 'Medellín 176, Roma Sur', 19.4085, -99.1640, 3.10),
   ('Utel Hub (demo)', 'Barranca del Muerto 261', 19.3640, -99.1840, null)
 on conflict (nombre) do nothing;
+
+-- Grants (proyectos nuevos ya no los dan por defecto)
+grant usage on schema public to anon, authenticated, service_role;
+grant select, insert, update, delete on table public.edificios, public.analisis to anon, authenticated, service_role;
